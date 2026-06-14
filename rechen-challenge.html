@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rechen-Challenge – Extrem-Modus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FCFBF7;
+    --desk:#E7E1D5;
+    --grid:#E4E9F1;
+    --ink:#2E3440;
+    --ink-soft:#5C6473;
+    --red:#D7263D;
+    --rand:#EBB4BC;
+    --add:#2A8C9C;
+    --sub:#E2711D;
+    --mul:#7A5AA6;
+    --div:#3B6FB0;
+    --highlight:#FFE6A0;
+    --go:#2FA56A;
+    --go-dark:#268a57;
+    --cell:clamp(2.5rem,12.5vw,3.4rem);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Fredoka","Segoe UI",system-ui,sans-serif;
+    background:var(--desk);color:var(--ink);line-height:1.45;
+    padding:18px 12px 40px;display:flex;justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{
+    position:relative;width:100%;max-width:600px;
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:var(--cell) var(--cell);background-position:-1px -1px;
+    border-radius:var(--radius);
+    box-shadow:0 12px 30px rgba(46,52,64,.16),0 2px 6px rgba(46,52,64,.08);
+    padding:clamp(22px,5.5vw,40px);padding-left:clamp(30px,8vw,52px);
+    overflow:hidden;
+  }
+  .sheet::before{
+    content:"";position:absolute;top:0;bottom:0;
+    left:clamp(16px,4.5vw,30px);width:2px;background:var(--rand);
+  }
+
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--red);color:#fff;font-weight:700;
+    font-size:.72rem;letter-spacing:.08em;
+    padding:5px 11px;border-radius:999px;margin-bottom:12px;
+  }
+  h1{font-weight:700;font-size:clamp(1.5rem,6.5vw,2.2rem);line-height:1.1;letter-spacing:-.01em;}
+  .subtitle{
+    font-family:"Patrick Hand","Comic Sans MS",cursive;color:var(--ink-soft);
+    font-size:clamp(1rem,4vw,1.2rem);margin-top:4px;
+  }
+
+  /* start screen */
+  .rules{list-style:none;margin:20px 0 6px;display:grid;gap:10px;}
+  .rules li{display:flex;align-items:center;gap:12px;font-size:1.05rem;font-weight:500;}
+  .opdot{
+    width:2.1rem;height:2.1rem;border-radius:10px;flex:0 0 auto;
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.25rem;
+  }
+  .opdot.add{background:var(--add);}
+  .opdot.sub{background:var(--sub);}
+  .opdot.mul{background:var(--mul);}
+  .opdot.div{background:var(--div);}
+  .startnote{
+    font-family:"Patrick Hand",cursive;color:var(--ink-soft);
+    font-size:1.1rem;margin:14px 0 4px;
+  }
+
+  /* quiz top bar */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:12px;font-weight:600;color:var(--ink-soft);font-size:.98rem;
+  }
+  .timer{
+    font-variant-numeric:tabular-nums;background:#F0ECE0;
+    padding:4px 11px;border-radius:999px;color:var(--ink);
+  }
+  .progress{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+  .pdot{width:10px;height:10px;border-radius:50%;background:#DAD3C4;transition:all .25s ease;}
+  .pdot.on{background:var(--ink);transform:scale(1.3);}
+  .pdot.done{background:var(--go);}
+  .pdot.miss{background:var(--red);}
+
+  .opchip{
+    display:inline-flex;align-items:center;gap:8px;
+    font-weight:600;color:#fff;padding:6px 14px;border-radius:999px;
+    font-size:.95rem;margin:0 auto 16px;
+  }
+  .opchip.add{background:var(--add);}
+  .opchip.sub{background:var(--sub);}
+  .opchip.mul{background:var(--mul);}
+  .opchip.div{background:var(--div);}
+  .chiprow{display:flex;justify-content:center;}
+
+  .problem{
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+    gap:.1em .35em;font-weight:600;
+    font-size:clamp(1.7rem,7.6vw,2.7rem);
+    margin:6px 0 18px;user-select:none;
+  }
+  .problem .sym{color:var(--ink-soft);}
+
+  .answer-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .answer-label{font-family:"Patrick Hand",cursive;color:var(--ink-soft);font-size:1.05rem;}
+  .answer-input{
+    width:min(100%,300px);height:3.4rem;
+    border:2.5px solid #C9CCDD;border-radius:14px;background:#fff;
+    text-align:center;font-family:"Fredoka",sans-serif;font-weight:600;
+    font-size:1.9rem;color:var(--ink);outline:none;
+    font-variant-numeric:tabular-nums;-moz-appearance:textfield;
+  }
+  .answer-input:focus{border-color:var(--add);box-shadow:0 0 0 3px rgba(42,140,156,.18);}
+  .answer-input.correct{border-color:var(--go);background:#EAF7F0;color:var(--go-dark);}
+  .answer-input.wrong{border-color:var(--red);background:#FCEBED;color:var(--red);}
+  .answer-input.shown{border-color:var(--div);background:#EAF1F8;}
+  .answer-input::-webkit-outer-spin-button,.answer-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+  .feedback{
+    margin-top:18px;border-radius:14px;padding:14px 16px;border-left:5px solid;
+    display:none;font-family:"Patrick Hand",cursive;font-size:clamp(1.02rem,4.3vw,1.2rem);
+  }
+  .feedback.show{display:block;animation:fade .3s ease;}
+  .feedback.ok{background:#EAF7F0;border-color:var(--go);color:#205e3f;}
+  .feedback.no{background:#FCEBED;border-color:var(--red);color:#8f1f2c;}
+  .feedback.info{background:#EAF1F8;border-color:var(--div);color:#1f476b;}
+  .feedback strong{font-family:"Fredoka",sans-serif;font-weight:600;}
+
+  .controls{margin-top:22px;display:flex;flex-direction:column;gap:14px;}
+  .buttons{display:flex;gap:12px;}
+  button{
+    flex:1;font-family:"Fredoka",sans-serif;font-size:1.05rem;font-weight:600;
+    padding:14px 16px;border-radius:14px;border:none;cursor:pointer;
+    transition:transform .1s ease,background .2s ease,box-shadow .2s ease;
+  }
+  button:active{transform:translateY(1px);}
+  .btn-soft{background:#fff;color:var(--ink);border:2px solid #DCD5C6;}
+  .btn-next{background:var(--go);color:#fff;box-shadow:0 4px 0 var(--go-dark);}
+  .btn-next:hover{background:var(--go-dark);}
+  button:focus-visible{outline:3px solid var(--add);outline-offset:2px;}
+
+  /* summary */
+  .summary{text-align:center;padding:10px 0;}
+  .sum-emoji{font-size:3rem;}
+  .summary h2{font-weight:700;font-size:1.5rem;margin:6px 0;}
+  .sum-score{font-family:"Patrick Hand",cursive;font-size:1.2rem;color:var(--ink-soft);}
+  .sum-score strong{font-family:"Fredoka",sans-serif;}
+  .stars{font-size:1.5rem;letter-spacing:3px;color:#E8B23A;margin:10px 0 4px;}
+  .sum-time{font-weight:600;color:var(--ink-soft);margin-top:6px;}
+
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+  <main class="sheet">
+
+  <!-- ===== START ===== -->
+  <section id="startView">
+    <span class="badge">⚡ EXTREM-MODUS</span>
+    <h1>Rechen-Challenge</h1>
+    <p class="subtitle">Alle vier Rechenarten im Wechsel – große Zahlen, nur ganze Zahlen.</p>
+
+    <ul class="rules">
+      <li><span class="opdot add">+</span> Addition</li>
+      <li><span class="opdot sub">−</span> Subtraktion</li>
+      <li><span class="opdot mul">×</span> Multiplikation</li>
+      <li><span class="opdot div">÷</span> Division</li>
+    </ul>
+    <p class="startnote">8 Aufgaben im Wechsel. Die Division geht immer glatt auf (kein Rest), und das Minus ergibt nie eine negative Zahl.</p>
+
+    <div class="controls">
+      <div class="buttons"><button class="btn-next" id="btnStart">Los geht's →</button></div>
+    </div>
+  </section>
+
+  <!-- ===== QUIZ ===== -->
+  <section id="quizView" hidden>
+    <div class="topbar">
+      <span>Aufgabe <span id="qNum">1</span> von <span id="qTotal">8</span></span>
+      <span class="timer" id="timer">0:00</span>
+    </div>
+    <div class="progress" id="progress"></div>
+
+    <div class="chiprow"><span class="opchip" id="opChip"><span id="opSym">+</span><span id="opName">Addition</span></span></div>
+
+    <div class="problem">
+      <span class="num" id="numA">0</span>
+      <span class="sym" id="numSym">+</span>
+      <span class="num" id="numB">0</span>
+      <span class="sym">=</span>
+    </div>
+
+    <div class="answer-wrap">
+      <span class="answer-label">Dein Ergebnis:</span>
+      <input class="answer-input" id="answer" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="?">
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="controls">
+      <div class="buttons" id="rowMain">
+        <button class="btn-soft" id="btnReveal" style="display:none">Lösung zeigen</button>
+        <button class="btn-next" id="btnCheck">Prüfen</button>
+      </div>
+      <div class="buttons" id="rowNext" style="display:none">
+        <button class="btn-next" id="btnNextQ">Weiter →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SUMMARY ===== -->
+  <section id="summaryView" hidden>
+    <div class="summary">
+      <div class="sum-emoji" id="sumEmoji">🌟</div>
+      <h2 id="sumHead">Geschafft!</h2>
+      <p class="sum-score" id="sumScore"></p>
+      <div class="stars" id="stars"></div>
+      <p class="sum-time" id="sumTime"></p>
+      <div class="controls">
+        <div class="buttons"><button class="btn-next" id="btnAgain">Neue Aufgaben ↺</button></div>
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+<script>
+  const TOTAL=8;
+
+  function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+  function genAdd(){const a=rand(3500,98000),b=rand(3500,98000);return{a,b,sym:"+",op:"add",name:"Addition",ans:a+b};}
+  function genSub(){let a=rand(3500,98000),b=rand(1200,90000);if(b>a){[a,b]=[b,a];}if(a===b){a+=rand(50,800);}return{a,b,sym:"−",op:"sub",name:"Subtraktion",ans:a-b};}
+  function genMul(){const a=rand(35,999),b=rand(13,99);return{a,b,sym:"×",op:"mul",name:"Multiplikation",ans:a*b};}
+  function genDiv(){const divisor=rand(12,99),quotient=rand(12,140),dividend=divisor*quotient;return{a:dividend,b:divisor,sym:"÷",op:"div",name:"Division",ans:quotient};}
+  const generators=[genAdd,genSub,genMul,genDiv];
+
+  let questions=[],qi=0,result=[],startTs=0,timerId=null;
+
+  const startView=document.getElementById("startView");
+  const quizView=document.getElementById("quizView");
+  const summaryView=document.getElementById("summaryView");
+
+  const qNum=document.getElementById("qNum");
+  document.getElementById("qTotal").textContent=TOTAL;
+  const progress=document.getElementById("progress");
+  let pdots=[];
+  const opChip=document.getElementById("opChip");
+  const opSym=document.getElementById("opSym");
+  const opName=document.getElementById("opName");
+  const numA=document.getElementById("numA");
+  const numB=document.getElementById("numB");
+  const numSym=document.getElementById("numSym");
+  const answer=document.getElementById("answer");
+  const feedback=document.getElementById("feedback");
+  const rowMain=document.getElementById("rowMain");
+  const rowNext=document.getElementById("rowNext");
+  const btnCheck=document.getElementById("btnCheck");
+  const btnReveal=document.getElementById("btnReveal");
+  const btnNextQ=document.getElementById("btnNextQ");
+  const timerEl=document.getElementById("timer");
+
+  function fmt(n){return n.toLocaleString("de-DE");}
+  function fmtTime(s){const m=Math.floor(s/60),sec=s%60;return m+":"+String(sec).padStart(2,"0");}
+
+  function buildDots(){
+    progress.innerHTML="";pdots=[];
+    for(let k=0;k<TOTAL;k++){const d=document.createElement("div");d.className="pdot";progress.appendChild(d);pdots.push(d);}
+  }
+
+  function startGame(){
+    questions=Array.from({length:TOTAL},(_,k)=>generators[k%4]());
+    result=new Array(TOTAL).fill(null); // true=solved, false=revealed/wrong
+    qi=0;buildDots();
+    startView.hidden=true;summaryView.hidden=true;quizView.hidden=false;
+    startTs=Date.now();
+    clearInterval(timerId);
+    timerEl.textContent="0:00";
+    timerId=setInterval(()=>{timerEl.textContent=fmtTime(Math.floor((Date.now()-startTs)/1000));},1000);
+    loadQuestion();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function loadQuestion(){
+    const q=questions[qi];
+    qNum.textContent=qi+1;
+    opChip.className="opchip "+q.op;
+    opSym.textContent=q.sym;
+    opName.textContent=q.name;
+    numA.textContent=fmt(q.a);
+    numB.textContent=fmt(q.b);
+    numSym.textContent=q.sym;
+    answer.value="";answer.disabled=false;answer.className="answer-input";
+    feedback.className="feedback";feedback.innerHTML="";
+    rowMain.style.display="flex";rowNext.style.display="none";
+    btnReveal.style.display="none";btnCheck.style.display="";
+    btnNextQ.textContent=(qi===TOTAL-1)?"Ergebnis ansehen →":"Weiter →";
+    pdots.forEach((d,k)=>{
+      d.classList.toggle("on",k===qi);
+      d.classList.toggle("done",result[k]===true);
+      d.classList.toggle("miss",result[k]===false);
+    });
+    setTimeout(()=>answer.focus(),60);
+  }
+
+  function check(){
+    const q=questions[qi];
+    const raw=answer.value.trim();
+    if(raw===""||!/^\d+$/.test(raw)){
+      feedback.className="feedback info show";
+      feedback.innerHTML="Gib eine <strong>ganze Zahl</strong> ein (nur Ziffern).";
+      return;
+    }
+    if(parseInt(raw,10)===q.ans){
+      result[qi]=true;
+      answer.disabled=true;answer.classList.remove("wrong");answer.classList.add("correct");
+      feedback.className="feedback ok show";
+      feedback.innerHTML="Richtig! 🎉 <strong>"+fmt(q.a)+" "+q.sym+" "+fmt(q.b)+" = "+fmt(q.ans)+"</strong>";
+      rowMain.style.display="none";rowNext.style.display="flex";
+      pdots[qi].classList.add("done");
+    }else{
+      if(result[qi]===null)result[qi]=false;
+      feedback.className="feedback no show";
+      feedback.innerHTML="Das stimmt noch nicht – rechne in Ruhe nach und versuch es erneut!";
+      answer.classList.remove("correct");answer.classList.add("wrong");
+      btnReveal.style.display="";
+      pdots[qi].classList.add("miss");
+    }
+  }
+
+  function reveal(){
+    const q=questions[qi];
+    result[qi]=false;
+    answer.value=q.ans;answer.disabled=true;
+    answer.classList.remove("wrong","correct");answer.classList.add("shown");
+    feedback.className="feedback info show";
+    feedback.innerHTML="Die Lösung ist <strong>"+fmt(q.a)+" "+q.sym+" "+fmt(q.b)+" = "+fmt(q.ans)+"</strong>.";
+    rowMain.style.display="none";rowNext.style.display="flex";
+    pdots[qi].classList.add("miss");
+  }
+
+  function nextQ(){
+    qi++;
+    if(qi>=TOTAL){showSummary();}else{loadQuestion();}
+  }
+
+  function showSummary(){
+    clearInterval(timerId);
+    quizView.hidden=true;summaryView.hidden=false;
+    const n=result.filter(x=>x===true).length;
+    const secs=Math.floor((Date.now()-startTs)/1000);
+    document.getElementById("sumScore").innerHTML="Du hast <strong>"+n+" von "+TOTAL+"</strong> Aufgaben richtig.";
+    document.getElementById("stars").textContent="★".repeat(n)+"☆".repeat(TOTAL-n);
+    document.getElementById("sumTime").textContent="Zeit: "+fmtTime(secs);
+    const emoji=document.getElementById("sumEmoji"),head=document.getElementById("sumHead");
+    if(n===TOTAL){emoji.textContent="🏆";head.textContent="Perfekt – Rechen-Profi!";}
+    else if(n>=TOTAL*0.75){emoji.textContent="🌟";head.textContent="Richtig stark!";}
+    else if(n>=TOTAL*0.5){emoji.textContent="💪";head.textContent="Gut gekämpft!";}
+    else{emoji.textContent="📚";head.textContent="Dranbleiben – Übung macht den Meister!";}
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  answer.addEventListener("input",()=>{answer.value=answer.value.replace(/\D/g,"");answer.classList.remove("wrong");});
+  answer.addEventListener("keydown",(e)=>{if(e.key==="Enter")check();});
+
+  document.getElementById("btnStart").addEventListener("click",startGame);
+  document.getElementById("btnAgain").addEventListener("click",startGame);
+  btnCheck.addEventListener("click",check);
+  btnReveal.addEventListener("click",reveal);
+  btnNextQ.addEventListener("click",nextQ);
+</script>
+</body>
+</html>
